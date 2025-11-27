@@ -227,3 +227,7 @@ func (r *StaticEndpointRepository) validateEndpointConfig(cfg config.EndpointCon
 
 	return nil
 }
+
+func (r *StaticEndpointRepository) ValidateEndpointConfig(cfg config.EndpointConfig) error {
+    return r.validateEndpointConfig(cfg)
+}
