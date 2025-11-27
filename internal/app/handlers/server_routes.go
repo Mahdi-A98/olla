@@ -52,6 +52,7 @@ func (a *Application) registerRoutes() {
 
 	// Provider routes are built from YAML configs when available
 	a.registerProviderRoutes()
+	a.registerAdminRoutes()
 }
 
 // registerTranslatorRoutes dynamically registers routes for all translators
