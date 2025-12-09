@@ -108,6 +108,7 @@ type EndpointConfig struct {
 	CheckTimeout   time.Duration        `yaml:"check_timeout"`
 	Priority       int                  `yaml:"priority"`
 	PreservePath   bool                 `yaml:"preserve_path"`
+	Weight         int                  `yaml:"weight"`
 }
 
 // LoggingConfig holds logging configuration

@@ -37,6 +37,7 @@ type Endpoint struct {
 	ConsecutiveFailures   int
 	BackoffMultiplier     int
 	PreservePath          bool
+	Weight                int
 }
 
 func (e *Endpoint) GetURLString() string {
@@ -45,6 +46,13 @@ func (e *Endpoint) GetURLString() string {
 
 func (e *Endpoint) GetHealthCheckURLString() string {
 	return e.HealthCheckURLString
+}
+
+func (e *Endpoint) EffectiveWeight() int {
+    if e.Weight <= 0 {
+        return 1
+    }
+    return e.Weight
 }
 
 type EndpointStatus string

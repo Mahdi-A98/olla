@@ -74,36 +74,49 @@ func (p *PrioritySelector) Select(ctx context.Context, endpoints []*domain.Endpo
 
 // weightedSelect performs weighted selection based on endpoint status
 func (p *PrioritySelector) weightedSelect(endpoints []*domain.Endpoint) *domain.Endpoint {
-	if len(endpoints) == 1 {
-		return endpoints[0]
-	}
+    if len(endpoints) == 1 {
+        return endpoints[0]
+    }
 
-	// Calculate total weight
-	totalWeight := 0.0
-	for _, endpoint := range endpoints {
-		totalWeight += endpoint.Status.GetTrafficWeight()
-	}
+    // Step 1: normalize admin weights (static)
+    staticWeights := NormalizeWeights(endpoints)
 
-	// All endpoints have 0 weight, fallback to random selection
-	if totalWeight == 0 {
-		//nolint:gosec // fallback to non-secure random is fine here for endpoint shuffling
-		return endpoints[rand.Intn(len(endpoints))]
-	}
+    // Step 2: build combined weights
+    combinedWeights := make([]float64, len(endpoints))
+    totalWeight := 0.0
 
-	// Weighted random selection
-	//nolint:gosec // pseudo-random is okay for load balancing
-	r := rand.Float64() * totalWeight
-	weightSum := 0.0
+    for i, ep := range endpoints {
+        base := float64(staticWeights[i])
+        status := ep.Status.GetTrafficWeight()
 
-	for _, endpoint := range endpoints {
-		weightSum += endpoint.Status.GetTrafficWeight()
-		if r <= weightSum {
-			return endpoint
-		}
-	}
+        combined := base * status
 
-	// Fallback (shouldn't reach here)
-	return endpoints[len(endpoints)-1]
+        // prevent zero → complete starvation, but still ALMOST zero
+        if combined <= 0 {
+            combined = 0.00001
+        }
+
+        combinedWeights[i] = combined
+        totalWeight += combined
+    }
+
+    if totalWeight == 0 {
+        // fallback: random
+        return endpoints[rand.Intn(len(endpoints))]
+    }
+
+    // Step 3: weighted random selection
+    r := rand.Float64() * totalWeight
+    running := 0.0
+
+    for i, ep := range endpoints {
+        running += combinedWeights[i]
+        if r <= running {
+            return ep
+        }
+    }
+
+    return endpoints[len(endpoints)-1]
 }
 
 // IncrementConnections increments the connection count for an endpoint

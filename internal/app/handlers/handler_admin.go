@@ -2,14 +2,15 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
+	"strconv"
 	"sync"
 
 	"github.com/thushan/olla/internal/adapter/discovery"
 	"github.com/thushan/olla/internal/config"
 	"gopkg.in/yaml.v3"
-
 )
 
 var adminLock sync.Mutex
@@ -133,6 +134,47 @@ func (a *Application) adminReloadHandler(w http.ResponseWriter, r *http.Request)
 	// Replace in-memory config
 	a.Config.Discovery.Static.Endpoints = cfg.Discovery.Static.Endpoints
 
+	endpoints, err := a.repository.GetAll(r.Context())
+	if err != nil {
+		http.Error(w, "Failed to update endpoints: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	for _, e := range endpoints {
+		isRemoved := true
+		for _, newE := range a.Config.Discovery.Static.Endpoints {
+			if e.URLString == newE.URL {
+				isRemoved = false
+				e.Weight = newE.Weight
+				e.Priority = newE.Priority
+				e.Type = newE.Type
+				e.Name = newE.Name
+				a.repository.UpdateEndpoint(r.Context(), e)
+				a.discoveryService.UpdateEndpointStatus(r.Context(), e)
+				fmt.Println("url: " + e.URLString + "  weight: " + strconv.Itoa(e.Weight))
+
+			}
+		}
+		if isRemoved {
+			a.modelRegistry.RemoveEndpoint(r.Context(), e.URLString)
+			fmt.Println("XXXXXXXXXXXXXX url = "+ e.URLString + " removed XXXXXXXXXXXXX")
+		}
+	}
+
+	for _, newE := range a.Config.Discovery.Static.Endpoints {
+		isNew := true
+		for _, e := range endpoints {
+			if e.URLString == newE.URL {
+				isNew = false
+			}
+		}
+		if isNew {
+			modelsInfo, _ := a.modelRegistry.GetModelsForEndpoint(r.Context(), newE.URL)
+			a.modelRegistry.RegisterModels(r.Context(), newE.URL, modelsInfo)
+			fmt.Println("<<<<<< url = "+ newE.URL + " removed >>>>>")
+		}
+	}
+
+
 	// Persist YAML
 	if err := writeYAML(a.Config.Filename, a.Config); err != nil {
 		http.Error(w, "failed to write config", http.StatusInternalServerError)
@@ -142,14 +184,37 @@ func (a *Application) adminReloadHandler(w http.ResponseWriter, r *http.Request)
 	// Reload repository
 	newRepo := discovery.NewStaticEndpointRepository()
 	if err := newRepo.LoadFromConfig(r.Context(), a.Config.Discovery.Static.Endpoints); err != nil {
-		http.Error(w, "failed to load repository: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, "failed to load repository: "+ err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	a.repository = newRepo
-
+	endpoints, _ = a.repository.GetAll(r.Context())
 	// Reload proxy config
+	a.discoveryService.RefreshEndpoints(r.Context())
 	a.proxyService.UpdateConfig(NewDynamicProxyConfigAdapter(a.Config))
+	a.profileFactory.ReloadProfiles()
+	
+	for _, e := range endpoints {
+		isRemoved := true
+		for _, newE := range a.Config.Discovery.Static.Endpoints {
+			if e.URLString == newE.URL {
+				isRemoved = false
+				e.Weight = newE.Weight
+				e.Priority = newE.Priority
+				e.Type = newE.Type
+				e.Name = newE.Name
+				a.repository.UpdateEndpoint(r.Context(), e)
+				a.discoveryService.UpdateEndpointStatus(r.Context(), e)
+				fmt.Println("url: " + e.URLString + "  weight: " + strconv.Itoa(e.Weight))
+
+			}
+		}
+		if isRemoved {
+			a.modelRegistry.RemoveEndpoint(r.Context(), e.URLString)
+			fmt.Println("XXXXXXXXXXXXXX url = "+ e.URLString + " removed XXXXXXXXXXXXX")
+		}
+	}
 
 	json.NewEncoder(w).Encode(map[string]string{"status": "reloaded"})
 }

@@ -2,15 +2,18 @@ version: '3.8'
 
 services:
   olla-local:
-    image: ghcr.io/thushan/olla:latest
+    # image: ghcr.io/thushan/olla:latest
+    build:
+      context: .
     container_name: olla-local
     ports:
       - "40114:40114"
-    # volumes:
-      # Mount your local config (comment out if using default)
-      # - ./config/config.local.yaml:/config/config.yaml:ro
+    volumes:
+      - .:/app
+      - ./config/config.yaml:/app/config/config.yaml
+      - go-mod-cache:/go/pkg/mod 
     environment:
-      - OLLA_CONFIG_FILE=/config/config.yaml
+      - OLLA_CONFIG_FILE=/app/config/config.yaml
       - OLLA_LOG_LEVEL=info
       - MODE=prod
     restart: unless-stopped

@@ -24,6 +24,7 @@ type EndpointSummary struct {
 	SuccessRate   string `json:"success_rate"`
 	Issues        string `json:"issues,omitempty"`
 	Priority      int    `json:"priority"`
+	Weight        int    `json:"weight"`
 	ModelCount    int    `json:"model_count"`
 	RequestCount  int64  `json:"request_count"`
 }
@@ -90,6 +91,7 @@ func (a *Application) buildEndpointSummaryOptimised(endpoint *domain.Endpoint, s
 		Type:     endpoint.Type,
 		Status:   endpoint.Status.String(),
 		Priority: endpoint.Priority,
+		Weight:   endpoint.EffectiveWeight(),
 	}
 
 	if models != nil {

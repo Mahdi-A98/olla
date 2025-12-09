@@ -454,6 +454,7 @@ func (c *HTTPHealthChecker) logEndpointsTable(endpoints []*domain.Endpoint) {
 		kind     string
 		health   string
 		priority int
+		weight   int
 		interval int
 		timeout  int
 	}
@@ -466,6 +467,7 @@ func (c *HTTPHealthChecker) logEndpointsTable(endpoints []*domain.Endpoint) {
 			kind:     info.Type,
 			health:   info.HealthCheckPathString,
 			priority: info.Priority,
+			weight:   info.Weight,
 			interval: int(info.CheckInterval.Seconds()),
 			timeout:  int(info.CheckTimeout.Seconds()),
 		})
@@ -482,6 +484,7 @@ func (c *HTTPHealthChecker) logEndpointsTable(endpoints []*domain.Endpoint) {
 	for _, entry := range entries {
 		tableData = append(tableData, []string{
 			fmt.Sprintf("%d", entry.priority),
+			fmt.Sprintf("%d", entry.weight),
 			entry.name,
 			entry.kind,
 			entry.url,

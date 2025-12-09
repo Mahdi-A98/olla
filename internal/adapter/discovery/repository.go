@@ -106,6 +106,7 @@ func (r *StaticEndpointRepository) UpdateEndpoint(ctx context.Context, endpoint 
 	existing.BackoffMultiplier = endpoint.BackoffMultiplier
 	existing.NextCheckTime = endpoint.NextCheckTime
 	existing.LastLatency = endpoint.LastLatency
+	existing.Weight = endpoint.Weight
 
 	return nil
 }
@@ -163,6 +164,7 @@ func (r *StaticEndpointRepository) LoadFromConfig(ctx context.Context, configs [
 			URL:                   endpointURL,
 			Type:                  cfg.Type,
 			Priority:              cfg.Priority,
+			Weight:                cfg.Weight,
 			HealthCheckURL:        healthCheckURL,
 			ModelUrl:              modelURL,
 			ModelFilter:           cfg.ModelFilter,
@@ -217,6 +219,11 @@ func (r *StaticEndpointRepository) validateEndpointConfig(cfg config.EndpointCon
 		return fmt.Errorf("priority must be non-negative, got %d", cfg.Priority)
 	}
 
+	if cfg.Weight < 0 {
+		return fmt.Errorf("weight must be greater than or equal to 1, got %d", cfg.Weight)
+	}
+
+	
 	if cfg.Type != "" {
 		if !r.profileFactory.ValidateProfileType(cfg.Type) {
 			availableTypes := r.profileFactory.GetAvailableProfiles()

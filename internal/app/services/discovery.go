@@ -112,7 +112,8 @@ func (s *DiscoveryService) Start(ctx context.Context) error {
 		s.logger.Info("Endpoint registered",
 			"name", endpoint.Name,
 			"url", endpoint.URLString,
-			"priority", endpoint.Priority)
+			"priority", endpoint.Priority,
+			"weight", endpoint.EffectiveWeight())
 	}
 
 	if s.config.ModelDiscovery.Enabled {

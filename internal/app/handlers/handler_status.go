@@ -63,6 +63,7 @@ type EndpointResponse struct {
 	Issues      string                 `json:"issues"`
 	Models      EndpointModelsResponse `json:"models"`
 	Priority    int                    `json:"priority"`
+	Weight      int                    `json:"weight"`
 	Connections int64                  `json:"connections"`
 	Requests    int64                  `json:"requests"`
 }
@@ -214,6 +215,7 @@ func (a *Application) buildUnifiedEndpoints(all []*domain.Endpoint, statsMap map
 			Name:        endpoint.Name,
 			Status:      endpoint.Status.String(),
 			Priority:    endpoint.Priority,
+			Weight:      endpoint.EffectiveWeight(),
 			Connections: connections,
 			Requests:    requests,
 			SuccessRate: format.Percentage(successRate),
